@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Pop 아이돌 다섯고개 게임</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap');
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
+        }
+        .neon-text {
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.05); opacity: 1; }
+        }
+        .pulse-btn {
+            animation: pulse-slow 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between p-4 sm:p-6 overflow-x-hidden">
+
+    <!-- Header -->
+    <header class="w-full max-w-4xl mx-auto flex justify-between items-center py-4 border-b border-white/10">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">🎤</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 neon-text">
+                IDOL 5-GOGAE
+            </h1>
+        </div>
+        <button id="rulesBtn" class="text-xs sm:text-sm bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition-all border border-white/10 flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-info"></i> 게임 방법
+        </button>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow w-full max-w-lg mx-auto flex flex-col justify-center my-6">
+        
+        <!-- Game Intro Screen -->
+        <div id="introScreen" class="glass-panel rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center gap-5 shadow-2xl transition-all duration-500">
+            <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center text-4xl shadow-lg neon-glow">
+                ❓
+            </div>
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold mb-2 text-white">아이돌 다섯고개</h2>
+                <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                    AI가 마음속으로 한국 대표 아이돌 그룹 중 하나를 선택했습니다.<br>
+                    최대 <span class="text-pink-400 font-bold">5개의 질문</span>을 던져 정답을 맞춰보세요!
+                </p>
+            </div>
+            
+            <!-- Difficulty Selection -->
+            <div class="w-full bg-slate-900/50 rounded-2xl p-4 text-left border border-white/5 flex flex-col gap-2">
+                <span class="text-xs font-bold text-purple-400 block">🎮 난이도 선택</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="diffNormalBtn" class="py-2.5 px-3 rounded-xl border border-purple-500 bg-purple-600/30 text-xs sm:text-sm font-bold text-white transition-all flex flex-col items-center gap-0.5">
+                        <span>보통 모드</span>
+                        <span class="text-[10px] text-purple-300 font-normal">인기 대표 20개 그룹</span>
+                    </button>
+                    <button id="diffManiaBtn" class="py-2.5 px-3 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm font-bold text-slate-400 transition-all flex flex-col items-center gap-0.5 hover:bg-white/10">
+                        <span>매니아 모드</span>
+                        <span class="text-[10px] text-slate-400 font-normal">다양한 50개 그룹</span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="startGameBtn" class="pulse-btn w-full py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 rounded-2xl font-bold text-lg shadow-lg shadow-purple-500/20 transition-all transform hover:-translate-y-0.5">
+                게임 시작하기
+            </button>
+        </div>
+
+        <!-- Gameplay Screen -->
+        <div id="gameScreen" class="hidden glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4 shadow-2xl transition-all duration-500">
+            
+            <!-- Status Header -->
+            <div class="flex justify-between items-center bg-slate-900/40 p-3 rounded-2xl border border-white/5">
+                <div class="flex items-center gap-2">
+                    <span class="relative flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                    </span>
+                    <span id="currentDiffBadge" class="text-xs font-semibold text-slate-300">보통 모드</span>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <!-- Hint Chance Button -->
+                    <button id="hintBtn" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1">
+                        💡 초성 힌트 (-1 질문)
+                    </button>
+                    <div class="flex items-center gap-1.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 px-3 py-1 rounded-full text-xs font-bold">
+                        질문: <span id="remainingCount" class="text-sm text-white">5</span>개
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat & History -->
+            <div id="chatContainer" class="flex flex-col gap-3 min-h-[220px] max-h-[300px] overflow-y-auto pr-1">
+                <!-- Welcome Message -->
+                <div class="flex gap-2.5 items-start">
+                    <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-sm shrink-0">🤖</div>
+                    <div class="bg-white/5 rounded-2xl rounded-tl-none p-3 max-w-[85%] text-sm leading-relaxed text-slate-200">
+                        준비되었습니다! 제가 고른 아이돌에 대해 궁금한 점을 물어보세요.<br>
+                        예) <span class="text-pink-300">"멤버 수가 5명 이상인가요?"</span>, <span class="text-pink-300">"남자 아이돌 그룹인가요?"</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loader -->
+            <div id="aiLoader" class="hidden flex items-center gap-2 px-4 py-2 bg-purple-900/20 border border-purple-500/20 rounded-2xl self-start">
+                <div class="flex space-x-1">
+                    <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                    <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                    <div class="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+                </div>
+                <span class="text-xs text-purple-300 font-semibold">AI 답변 분석 중...</span>
+            </div>
+
+            <!-- Action Form (Question & Guess) -->
+            <div class="flex flex-col gap-3 pt-3 border-t border-white/10">
+                
+                <!-- Asking Section -->
+                <div id="questionInputSection" class="flex flex-col gap-1.5">
+                    <label class="text-xs font-semibold text-slate-400 flex justify-between">
+                        <span>질문 입력 (예/아니오로 답할 수 있는 질문)</span>
+                        <span class="text-purple-400 font-bold" id="qLength">0/40</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input id="questionInput" type="text" placeholder="예: SM 엔터테인먼트 소속인가요?" maxlength="40"
+                            class="flex-grow bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500 transition-colors placeholder-slate-500">
+                        <button id="sendQuestionBtn" class="bg-purple-600 hover:bg-purple-500 px-5 rounded-xl font-bold text-sm transition-all flex items-center justify-center">
+                            질문
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Separation Line -->
+                <div class="relative flex py-0.5 items-center">
+                    <div class="flex-grow border-t border-white/5"></div>
+                    <span class="flex-shrink mx-4 text-[10px] text-slate-500 tracking-wider">또는 정답 맞추기</span>
+                    <div class="flex-grow border-t border-white/5"></div>
+                </div>
+
+                <!-- Guessing Section -->
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-xs font-semibold text-slate-400">최종 아이돌 그룹 이름 추측 (한글/영어 모두 가능)</label>
+                    <div class="flex gap-2">
+                        <input id="guessInput" type="text" placeholder="예: 뉴진스, BTS, 엔시티, 방탄소년단" 
+                            class="flex-grow bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-pink-500 transition-colors placeholder-slate-500">
+                        <button id="submitGuessBtn" class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 px-5 rounded-xl font-bold text-sm transition-all flex items-center justify-center shadow-lg shadow-pink-500/10">
+                            정답 제출
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Result / Game Over Screen -->
+        <div id="resultScreen" class="hidden glass-panel rounded-3xl p-8 text-center flex flex-col items-center gap-6 shadow-2xl transition-all duration-500">
+            <div id="resultIcon" class="w-24 h-24 rounded-full flex items-center justify-center text-5xl shadow-lg">
+                🏆
+            </div>
+            <div>
+                <h2 id="resultStatus" class="text-2xl sm:text-3xl font-extrabold mb-1">축하합니다! 정답입니다!</h2>
+                <p id="resultSub" class="text-slate-400 text-sm">놀라운 직관력으로 정답을 맞추셨습니다.</p>
+            </div>
+
+            <!-- Answer Card -->
+            <div class="w-full bg-slate-950/50 rounded-2xl p-5 border border-white/10">
+                <span class="text-xs text-slate-400 uppercase tracking-widest block mb-1">AI가 생각한 정답</span>
+                <div id="revealedIdolName" class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-pink-400 to-purple-400">
+                    BTS
+                </div>
+            </div>
+
+            <!-- Action Buttons Grid -->
+            <div class="grid grid-cols-2 gap-3 w-full">
+                <button id="restartGameBtn" class="py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 rounded-2xl font-bold text-sm sm:text-base transition-all transform hover:-translate-y-0.5 shadow-lg shadow-purple-500/20">
+                    다시 한 번 도전하기
+                </button>
+                <button id="goHomeBtn" class="py-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-2xl font-bold text-sm sm:text-base transition-all transform hover:-translate-y-0.5">
+                    처음으로 돌아가기
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Info Modal -->
+    <div id="infoModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 relative border border-white/20">
+            <h3 class="text-lg font-bold text-white mb-3">🎮 다섯고개 규칙</h3>
+            <ul class="text-sm text-slate-300 space-y-2 list-disc pl-4 mb-5 leading-relaxed">
+                <li>AI는 미리 비밀 아이돌 그룹을 선정해 둡니다.</li>
+                <li>질문은 총 <span class="text-purple-400 font-bold">5번</span>까지 가능합니다.</li>
+                <li>질문은 반드시 <span class="text-pink-400 font-bold">'예' / '아니오'</span>로만 답할 수 있는 형태여야 유용합니다.</li>
+                <li>💡 <span class="text-amber-300 font-bold">초성 힌트</span>를 사용하면 질문 기회 1회가 차감되며 초성을 얻습니다. (영문 표기는 한글 발음 기준)</li>
+                <li>질문 횟수가 남아있더라도 언제든지 <span class="text-pink-400 font-bold">정답 제출</span>을 통해 게임을 끝낼 수 있습니다. (한글 발음 및 영문 입력 모두 가능)</li>
+            </ul>
+            <button id="closeModalBtn" class="w-full py-2.5 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold text-sm transition-all">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notice -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-900 border border-red-500/30 text-red-200 px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-xl hidden z-50 flex items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation text-red-500"></i>
+        <span id="toastMessage">오류가 발생했습니다.</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-4 text-xs text-slate-500 border-t border-white/5">
+        <p>© 2026 K-Pop 5-Gogae Engine. powered by Gemini 2.5 Flash.</p>
+    </footer>
+
+    <script>
+        // API Key (Runtime injected)
+        const apiKey = ""; 
+
+        // Difficulty Pools
+        const POOL_NORMAL = [
+            "BTS", "블랙핑크", "뉴진스", "아이브", "에스파", 
+            "세븐틴", "르세라핌", "트와이스", "스트레이 키즈", "NCT", 
+            "라이즈", "투어스", "베이비몬스터", "아일릿", "몬스타엑스",
+            "레드벨벳", "엔믹스", "보이넥스트도어", "키스오브라이프", "제로베이스원"
+        ];
+
+        const POOL_MANIA = [
+            ...POOL_NORMAL,
+            "샤이니", "EXO", "빅뱅", "소녀시대", "아이유",
+            "데이식스", "크래비티", "에이티즈", "더보이즈", "ITZY",
+            "STAYC", "피프티피프티", "케플러", "오마이걸", "우주소녀",
+            "드림캐쳐", "원어스", "P1Harmony", "트레저", "하이키",
+            "QWER", "NCT WISH", "KATSEYE", "ME:I", "아스트로",
+            "비투비", "갓세븐", "마마무", "EXID", "씨엔블루"
+        ];
+
+        // Korean Pronunciation Mapping for English Idol Names
+        const KOREAN_PRONUNCIATION_MAP = {
+            "BTS": "비티에스",
+            "NCT": "엔시티",
+            "EXO": "엑소",
+            "ITZY": "잇지",
+            "STAYC": "스테이씨",
+            "P1Harmony": "피원하모니",
+            "QWER": "큐더블유이알",
+            "NCT WISH": "엔시티위시",
+            "KATSEYE": "캣츠아이",
+            "ME:I": "미아이",
+            "EXID": "이엑스아이디"
+        };
+
+        // Complete Aliases Dictionary (English, Korean pronunciation, Korean Official Name, Short Names)
+        const IDOL_ALIASES = {
+            "BTS": ["bts", "비티에스", "방탄소년단", "방탄"],
+            "블랙핑크": ["블랙핑크", "blackpink", "블핑크"],
+            "뉴진스": ["뉴진스", "newjeans", "뉴진"],
+            "아이브": ["아이브", "ive"],
+            "에스파": ["에스파", "aespa"],
+            "세븐틴": ["세븐틴", "seventeen", "svt"],
+            "르세라핌": ["르세라핌", "lesserafim", "세라핌"],
+            "트와이스": ["트와이스", "twice"],
+            "스트레이 키즈": ["스트레이키즈", "straykids", "skz", "스키즈"],
+            "NCT": ["nct", "엔시티", "엔씨티"],
+            "라이즈": ["라이즈", "riize"],
+            "투어스": ["투어스", "tws"],
+            "베이비몬스터": ["베이비몬스터", "babymonster", "베몬"],
+            "아일릿": ["아일릿", "illit"],
+            "몬스타엑스": ["몬스타엑스", "monstax", "몬엑"],
+            "레드벨벳": ["레드벨벳", "redvelvet", "레벨"],
+            "엔믹스": ["엔믹스", "nmixx"],
+            "보이넥스트도어": ["보이넥스트도어", "boynextdoor", "보넥도"],
+            "키스오브라이프": ["키스오브라이프", "kissoflife", "키오라"],
+            "제로베이스원": ["제로베이스원", "zerobaseone", "제베원", "zb1"],
+            "샤이니": ["샤이니", "shinee"],
+            "EXO": ["exo", "엑소"],
+            "빅뱅": ["빅뱅", "bigbang"],
+            "소녀시대": ["소녀시대", "snsd", "girlsgeneration", "소시"],
+            "아이유": ["아이유", "iu", "이지은"],
+            "데이식스": ["데이식스", "day6"],
+            "크래비티": ["크래비티", "cravity"],
+            "에이티즈": ["에이티즈", "ateez"],
+            "더보이즈": ["더보이즈", "theboyz", "두보이즈"],
+            "ITZY": ["itzy", "잇지"],
+            "STAYC": ["stayc", "스테이씨"],
+            "피프티피프티": ["피프티피프티", "fiftyfifty", "피프티"],
+            "케플러": ["케플러", "kep1er", "kepler"],
+            "오마이걸": ["오마이걸", "ohmygirl", "옴걸"],
+            "우주소녀": ["우주소녀", "wjsn"],
+            "드림캐쳐": ["드림캐쳐", "dreamcatcher"],
+            "원어스": ["원어스", "oneus"],
+            "P1Harmony": ["p1harmony", "피원하모니", "피원하"],
+            "트레저": ["트레저", "treasure"],
+            "하이키": ["하이키", "hikey"],
+            "QWER": ["qwer", "큐더블유이알"],
+            "NCT WISH": ["nctwish", "엔시티위시", "엔씨티위시"],
+            "KATSEYE": ["katseye", "캣츠아이"],
+            "ME:I": ["mei", "미아이"],
+            "아스트로": ["아스트로", "astro"],
+            "비투비": ["비투비", "btob"],
+            "갓세븐": ["갓세븐", "got7"],
+            "마마무": ["마마무", "mamamoo"],
+            "EXID": ["exid", "이엑스아이디"],
+            "씨엔블루": ["씨엔블루", "cnblue"]
+        };
+
+        // Offline Rule-based Property Matching Database for Fail-safe Fallback
+        const IDOL_METADATA = {
+            "BTS": { male: true, members: 7, agency: "하이브" },
+            "블랙핑크": { male: false, members: 4, agency: "YG" },
+            "뉴진스": { male: false, members: 5, agency: "하이브" },
+            "아이브": { male: false, members: 6, agency: "스타쉽" },
+            "에스파": { male: false, members: 4, agency: "SM" },
+            "세븐틴": { male: true, members: 13, agency: "하이브" },
+            "르세라핌": { male: false, members: 5, agency: "하이브" },
+            "트와이스": { male: false, members: 9, agency: "JYP" },
+            "스트레이 키즈": { male: true, members: 8, agency: "JYP" },
+            "NCT": { male: true, members: 26, agency: "SM" },
+            "라이즈": { male: true, members: 6, agency: "SM" },
+            "투어스": { male: true, members: 6, agency: "하이브" },
+            "베이비몬스터": { male: false, members: 7, agency: "YG" },
+            "아일릿": { male: false, members: 5, agency: "하이브" },
+            "몬스타엑스": { male: true, members: 6, agency: "스타쉽" },
+            "레드벨벳": { male: false, members: 5, agency: "SM" },
+            "엔믹스": { male: false, members: 6, agency: "JYP" },
+            "보이넥스트도어": { male: true, members: 6, agency: "하이브" },
+            "키스오브라이프": { male: false, members: 4, agency: "S2" },
+            "제로베이스원": { male: true, members: 9, agency: "웨이크원" },
+            "샤이니": { male: true, members: 4, agency: "SM" },
+            "EXO": { male: true, members: 9, agency: "SM" },
+            "빅뱅": { male: true, members: 4, agency: "YG" },
+            "소녀시대": { male: false, members: 8, agency: "SM" },
+            "아이유": { male: false, members: 1, agency: "이담" },
+            "데이식스": { male: true, members: 4, agency: "JYP" },
+            "크래비티": { male: true, members: 9, agency: "스타쉽" },
+            "에이티즈": { male: true, members: 8, agency: "KQ" },
+            "더보이즈": { male: true, members: 11, agency: "IST" },
+            "ITZY": { male: false, members: 5, agency: "JYP" },
+            "STAYC": { male: false, members: 6, agency: "하이업" },
+            "피프티피프티": { male: false, members: 5, agency: "어트랙트" },
+            "케플러": { male: false, members: 7, agency: "웨이크원" },
+            "오마이걸": { male: false, members: 6, agency: "WM" },
+            "우주소녀": { male: false, members: 10, agency: "스타쉽" },
+            "드림캐쳐": { male: false, members: 7, agency: "드림캐쳐" },
+            "원어스": { male: true, members: 5, agency: "RBW" },
+            "P1Harmony": { male: true, members: 6, agency: "FNC" },
+            "트레저": { male: true, members: 10, agency: "YG" },
+            "하이키": { male: false, members: 4, agency: "GLG" },
+            "QWER": { male: false, members: 4, agency: "타마고" },
+            "NCT WISH": { male: true, members: 6, agency: "SM" },
+            "KATSEYE": { male: false, members: 6, agency: "하이브" },
+            "ME:I": { male: false, members: 11, agency: "라포네" },
+            "아스트로": { male: true, members: 4, agency: "판타지오" },
+            "비투비": { male: true, members: 6, agency: "큐브" },
+            "갓세븐": { male: true, members: 7, agency: "JYP" },
+            "마마무": { male: false, members: 4, agency: "RBW" },
+            "EXID": { male: false, members: 5, agency: "바나나" },
+            "씨엔블루": { male: true, members: 3, agency: "FNC" }
+        };
+
+        // Game State Variables
+        let currentDifficulty = "normal"; // "normal" or "mania"
+        let secretIdol = "";
+        let remainingQuestions = 5;
+        let isWaitingForAi = false;
+        let isHintUsed = false;
+
+        // Dom Elements
+        const introScreen = document.getElementById('introScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const rulesBtn = document.getElementById('rulesBtn');
+        const infoModal = document.getElementById('infoModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const startGameBtn = document.getElementById('startGameBtn');
+        const restartGameBtn = document.getElementById('restartGameBtn');
+        const goHomeBtn = document.getElementById('goHomeBtn');
+        
+        const diffNormalBtn = document.getElementById('diffNormalBtn');
+        const diffManiaBtn = document.getElementById('diffManiaBtn');
+        const currentDiffBadge = document.getElementById('currentDiffBadge');
+        const hintBtn = document.getElementById('hintBtn');
+
+        const questionInput = document.getElementById('questionInput');
+        const qLength = document.getElementById('qLength');
+        const sendQuestionBtn = document.getElementById('sendQuestionBtn');
+        const guessInput = document.getElementById('guessInput');
+        const submitGuessBtn = document.getElementById('submitGuessBtn');
+        const remainingCount = document.getElementById('remainingCount');
+        const chatContainer = document.getElementById('chatContainer');
+        const aiLoader = document.getElementById('aiLoader');
+
+        const resultIcon = document.getElementById('resultIcon');
+        const resultStatus = document.getElementById('resultStatus');
+        const resultSub = document.getElementById('resultSub');
+        const revealedIdolName = document.getElementById('revealedIdolName');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // Modal triggers
+        rulesBtn.addEventListener('click', () => infoModal.classList.remove('hidden'));
+        closeModalBtn.addEventListener('click', () => infoModal.classList.add('hidden'));
+
+        // Difficulty Selector Logic
+        diffNormalBtn.addEventListener('click', () => setDifficulty('normal'));
+        diffManiaBtn.addEventListener('click', () => setDifficulty('mania'));
+
+        function setDifficulty(diff) {
+            currentDifficulty = diff;
+            if (diff === 'normal') {
+                diffNormalBtn.className = "py-2.5 px-3 rounded-xl border border-purple-500 bg-purple-600/30 text-xs sm:text-sm font-bold text-white transition-all flex flex-col items-center gap-0.5";
+                diffManiaBtn.className = "py-2.5 px-3 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm font-bold text-slate-400 transition-all flex flex-col items-center gap-0.5 hover:bg-white/10";
+            } else {
+                diffManiaBtn.className = "py-2.5 px-3 rounded-xl border border-pink-500 bg-pink-600/30 text-xs sm:text-sm font-bold text-white transition-all flex flex-col items-center gap-0.5";
+                diffNormalBtn.className = "py-2.5 px-3 rounded-xl border border-white/10 bg-white/5 text-xs sm:text-sm font-bold text-slate-400 transition-all flex flex-col items-center gap-0.5 hover:bg-white/10";
+            }
+        }
+
+        // Character limit tracker
+        questionInput.addEventListener('input', (e) => {
+            qLength.textContent = `${e.target.value.length}/40`;
+        });
+
+        // Initialize Game
+        startGameBtn.addEventListener('click', startGame);
+        restartGameBtn.addEventListener('click', startGame);
+        goHomeBtn.addEventListener('click', goHome);
+
+        function goHome() {
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            introScreen.classList.remove('hidden');
+        }
+
+        function startGame() {
+            const activePool = currentDifficulty === 'normal' ? POOL_NORMAL : POOL_MANIA;
+            const randomIndex = Math.floor(Math.random() * activePool.length);
+            secretIdol = activePool[randomIndex];
+
+            // Reset States
+            remainingQuestions = 5;
+            isWaitingForAi = false;
+            isHintUsed = false;
+            
+            remainingCount.textContent = remainingQuestions;
+            currentDiffBadge.textContent = currentDifficulty === 'normal' ? '보통 모드' : '매니아 모드';
+            
+            hintBtn.disabled = false;
+            hintBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+
+            chatContainer.innerHTML = `
+                <div class="flex gap-2.5 items-start">
+                    <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-sm shrink-0">🤖</div>
+                    <div class="bg-white/5 rounded-2xl rounded-tl-none p-3 max-w-[85%] text-sm leading-relaxed text-slate-200">
+                        준비되었습니다! 제가 고른 아이돌에 대해 궁금한 점을 물어보세요.<br>
+                        예) <span class="text-pink-300">"멤버 수가 5명 이상인가요?"</span>, <span class="text-pink-300">"남자 아이돌 그룹인가요?"</span>
+                    </div>
+                </div>
+            `;
+            questionInput.value = "";
+            guessInput.value = "";
+            qLength.textContent = "0/40";
+            document.getElementById('questionInputSection').classList.remove('opacity-50');
+            questionInput.disabled = false;
+            sendQuestionBtn.disabled = false;
+
+            // Transition Screens
+            introScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+        }
+
+        // Korean Chosung Generator (Dissects Hangul & converts English idol names into Korean pronunciation first)
+        function getChosung(name) {
+            const koreanTarget = KOREAN_PRONUNCIATION_MAP[name] || name;
+
+            const CHOSUNG_LIST = [
+                'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 
+                'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 
+                'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+            ];
+            let result = "";
+            for (let i = 0; i < koreanTarget.length; i++) {
+                const code = koreanTarget.charCodeAt(i) - 44032;
+                if (code >= 0 && code <= 11172) {
+                    const chosungIndex = Math.floor(code / 588);
+                    result += CHOSUNG_LIST[chosungIndex];
+                } else {
+                    result += koreanTarget[i];
+                }
+            }
+            return result;
+        }
+
+        // Offline Rule-based Question Parser (API fallback)
+        function getFallbackAnswer(question, secretIdolName) {
+            const data = IDOL_METADATA[secretIdolName];
+            if (!data) {
+                return Math.random() > 0.5 ? "예" : "아니오";
+            }
+
+            const q = question.toLowerCase().replace(/\s+/g, '');
+
+            // 1. Gender checks
+            if (q.includes("남자") || q.includes("보이") || q.includes("남성") || q.includes("남돌")) {
+                return data.male ? "예" : "아니오";
+            }
+            if (q.includes("여자") || q.includes("걸") || q.includes("여성") || q.includes("여돌")) {
+                return !data.male ? "예" : "아니오";
+            }
+
+            // 2. Agency checks
+            if (q.includes("하이브") || q.includes("hybe") || q.includes("빅히트") || q.includes("어도어") || q.includes("플레디스") || q.includes("빌리프")) {
+                return data.agency === "하이브" ? "예" : "아니오";
+            }
+            if (q.includes("sm") || q.includes("에스엠")) {
+                return data.agency === "SM" ? "예" : "아니오";
+            }
+            if (q.includes("yg") || q.includes("와이지")) {
+                return data.agency === "YG" ? "예" : "아니오";
+            }
+            if (q.includes("jyp") || q.includes("제이와이피")) {
+                return data.agency === "JYP" ? "예" : "아니오";
+            }
+            if (q.includes("스타쉽") || q.includes("starship")) {
+                return data.agency === "스타쉽" ? "예" : "아니오";
+            }
+
+            // 3. Member counts checks
+            if (q.includes("4명") || q.includes("네명")) {
+                return data.members === 4 ? "예" : "아니오";
+            }
+            if (q.includes("5명") || q.includes("다섯명")) {
+                return data.members === 5 ? "예" : "아니오";
+            }
+            if (q.includes("6명") || q.includes("여섯명")) {
+                return data.members === 6 ? "예" : "아니오";
+            }
+            if (q.includes("7명") || q.includes("일곱명")) {
+                return data.members === 7 ? "예" : "아니오";
+            }
+
+            // Inequality checks
+            if (q.includes("이상")) {
+                const match = q.match(/(\d+)명/);
+                if (match) {
+                    return data.members >= parseInt(match[1]) ? "예" : "아니오";
+                }
+            }
+            if (q.includes("이하")) {
+                const match = q.match(/(\d+)명/);
+                if (match) {
+                    return data.members <= parseInt(match[1]) ? "예" : "아니오";
+                }
+            }
+            if (q.includes("초과")) {
+                const match = q.match(/(\d+)명/);
+                if (match) {
+                    return data.members > parseInt(match[1]) ? "예" : "아니오";
+                }
+            }
+            if (q.includes("미만")) {
+                const match = q.match(/(\d+)명/);
+                if (match) {
+                    return data.members < parseInt(match[1]) ? "예" : "아니오";
+                }
+            }
+
+            // Solo checks
+            if (q.includes("솔로") || q.includes("개인")) {
+                return data.members === 1 ? "예" : "아니오";
+            }
+
+            return Math.random() > 0.5 ? "예" : "아니오";
+        }
+
+        // Hint Button Trigger
+        hintBtn.addEventListener('click', () => {
+            if (isHintUsed) {
+                showToast("초성 힌트는 이미 사용하셨습니다!");
+                return;
+            }
+            if (remainingQuestions <= 1) {
+                showToast("질문 기회가 최소 2개 이상 남아있을 때만 힌트를 사용할 수 있습니다!");
+                return;
+            }
+
+            isHintUsed = true;
+            remainingQuestions--;
+            remainingCount.textContent = remainingQuestions;
+
+            hintBtn.disabled = true;
+            hintBtn.classList.add('opacity-40', 'cursor-not-allowed');
+
+            const chosungHint = getChosung(secretIdol);
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex gap-2.5 items-start animate-fade-in";
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-sm shrink-0">💡</div>
+                <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl rounded-tl-none p-3 max-w-[85%] text-sm leading-relaxed text-amber-200">
+                    <span class="font-bold">초성 힌트 사용!</span> (질문 1회 차감)<br>
+                    비밀 아이돌의 초성은 <span class="text-amber-300 font-black text-base px-1.5 py-0.5 bg-amber-950/60 rounded border border-amber-500/40">${chosungHint}</span> 입니다!
+                </div>
+            `;
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        });
+
+        // Send Question Interaction
+        sendQuestionBtn.addEventListener('click', processQuestion);
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') processQuestion();
+        });
+
+        async function processQuestion() {
+            if (isWaitingForAi) return;
+            const query = questionInput.value.trim();
+            if (!query) {
+                showToast("질문을 입력해주세요!");
+                return;
+            }
+
+            if (remainingQuestions <= 0) {
+                showToast("질문 횟수를 모두 소진했습니다! 정답을 추측해 보세요.");
+                return;
+            }
+
+            appendChatMessage('user', query);
+            questionInput.value = "";
+            qLength.textContent = "0/40";
+            
+            setAiLoading(true);
+
+            try {
+                const answer = await fetchAiAnswer(query);
+                appendChatMessage('ai', answer);
+            } catch (err) {
+                // Short sleep for natural interaction pacing
+                await new Promise(resolve => setTimeout(resolve, 800));
+                const fallbackAnswer = getFallbackAnswer(query, secretIdol);
+                appendChatMessage('ai', fallbackAnswer);
+            } finally {
+                remainingQuestions--;
+                remainingCount.textContent = remainingQuestions;
+
+                if (remainingQuestions <= 0) {
+                    document.getElementById('questionInputSection').classList.add('opacity-50');
+                    questionInput.disabled = true;
+                    sendQuestionBtn.disabled = true;
+                    appendChatMessage('ai', "이제 5개의 질문을 모두 완료하셨습니다! 정답을 제출해 주세요.");
+                }
+                setAiLoading(false);
+            }
+        }
+
+        // Dynamic API Request with Exponential Backoff and Speed Optimization
+        async function fetchAiAnswer(question) {
+            const systemPrompt = `You are playing a 'Five Questions' (다섯고개) guessing game with the user.
+The secret K-pop idol group you have chosen is: "${secretIdol}".
+The user's question or statement is: "${question}".
+
+Evaluation Directives:
+1. Carefully check whether the user's question/statement is ACCURATE and TRUE regarding the idol group "${secretIdol}".
+2. If the statement/question is correct or matches the truth about "${secretIdol}", respond ONLY with "예".
+3. If the statement/question is incorrect or does NOT match the truth about "${secretIdol}", respond ONLY with "아니오".
+4. Do NOT output any additional text, punctuation, explanation, or conversational filler. Output ONLY "예" or "아니오".`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `Secret Idol Group: ${secretIdol}\nUser Question: ${question}\nIs this question/statement true about ${secretIdol}?` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            // Fast retries with 5s request timeout to strictly limit total delay under ~6-8 seconds
+            const delays = [800, 1500];
+            const startTime = Date.now();
+
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5-second timeout limit
+
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP status ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '아니오';
+                    
+                    // Natural delay check: guarantee 1 second minimum loading for game immersion
+                    const elapsedTime = Date.now() - startTime;
+                    if (elapsedTime < 1000) {
+                        await new Promise(resolve => setTimeout(resolve, 1000 - elapsedTime));
+                    }
+
+                    if (text.includes('예')) {
+                        return '예';
+                    } else {
+                        return '아니오';
+                    }
+                } catch (error) {
+                    if (attempt === delays.length) {
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                }
+            }
+            return '아니오';
+        }
+
+        // Helper function to sanitize user guess input (removes all whitespace and special characters)
+        function cleanString(str) {
+            return str.replace(/[\s\.\:\-_\!\?\'\"]+/g, '').toLowerCase();
+        }
+
+        // Submitting Guess
+        submitGuessBtn.addEventListener('click', processGuess);
+        guessInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') processGuess();
+        });
+
+        function processGuess() {
+            const rawGuess = guessInput.value.trim();
+            if (!rawGuess) {
+                showToast("정답으로 추측하는 아이돌 그룹명을 입력하세요!");
+                return;
+            }
+
+            const userGuessClean = cleanString(rawGuess);
+            const targetIdolClean = cleanString(secretIdol);
+            
+            // Build comprehensive allowed answers list for current secret idol
+            const allowedAnswers = new Set();
+            
+            // 1. Original Idol Name
+            allowedAnswers.add(targetIdolClean);
+
+            // 2. Predefined Aliases (Korean official names, English names, short names, etc.)
+            const aliases = IDOL_ALIASES[secretIdol] || [];
+            aliases.forEach(alias => allowedAnswers.add(cleanString(alias)));
+
+            // 3. Korean Phonetic Pronunciation Mapping if available
+            if (KOREAN_PRONUNCIATION_MAP[secretIdol]) {
+                allowedAnswers.add(cleanString(KOREAN_PRONUNCIATION_MAP[secretIdol]));
+            }
+
+            // Verify match
+            const isCorrect = allowedAnswers.has(userGuessClean);
+            endGame(isCorrect);
+        }
+
+        // UI state helpers
+        function setAiLoading(loading) {
+            isWaitingForAi = loading;
+            if (loading) {
+                aiLoader.classList.remove('hidden');
+                sendQuestionBtn.disabled = true;
+                sendQuestionBtn.classList.add('opacity-50');
+            } else {
+                aiLoader.classList.add('hidden');
+                if (remainingQuestions > 0) {
+                    sendQuestionBtn.disabled = false;
+                    sendQuestionBtn.classList.remove('opacity-50');
+                }
+            }
+        }
+
+        function appendChatMessage(sender, message) {
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex gap-2.5 items-start animate-fade-in";
+            
+            if (sender === 'user') {
+                wrapper.innerHTML = `
+                    <div class="bg-purple-600/25 border border-purple-500/20 text-purple-100 rounded-2xl rounded-tr-none p-3 max-w-[85%] text-sm leading-relaxed self-end ml-auto">
+                        ${escapeHtml(message)}
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-purple-500/30 flex items-center justify-center text-sm shrink-0">👤</div>
+                `;
+            } else {
+                let answerColor = "text-slate-200";
+                if (message === '예') answerColor = 'text-green-400 font-extrabold text-base';
+                if (message === '아니오') answerColor = 'text-rose-400 font-extrabold text-base';
+                
+                const isSystemNotice = message.includes('완료하셨습니다');
+                
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-sm shrink-0">🤖</div>
+                    <div class="bg-white/5 rounded-2xl rounded-tl-none p-3 max-w-[85%] text-sm leading-relaxed text-slate-200">
+                        ${isSystemNotice ? message : `질문에 대한 답변은: <span class="${answerColor}">"${message}"</span> 입니다.`}
+                    </div>
+                `;
+            }
+            
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function endGame(isWin) {
+            revealedIdolName.textContent = secretIdol;
+
+            if (isWin) {
+                resultIcon.innerHTML = "🏆";
+                resultIcon.className = "w-24 h-24 rounded-full flex items-center justify-center text-5xl bg-gradient-to-tr from-yellow-500 to-amber-300 shadow-lg neon-glow animate-bounce";
+                resultStatus.textContent = "정답입니다! 🎉";
+                resultStatus.className = "text-2xl sm:text-3xl font-extrabold mb-1 text-yellow-300";
+                resultSub.textContent = `축하합니다! 오직 ${5 - remainingQuestions}번의 질문으로 비밀 아이돌을 파악해내셨습니다.`;
+            } else {
+                resultIcon.innerHTML = "👻";
+                resultIcon.className = "w-24 h-24 rounded-full flex items-center justify-center text-5xl bg-gradient-to-tr from-slate-700 to-slate-500 shadow-lg";
+                resultStatus.textContent = "아쉽게도 틀렸습니다!";
+                resultStatus.className = "text-2xl sm:text-3xl font-extrabold mb-1 text-rose-400";
+                resultSub.textContent = "다음엔 더 날카로운 질문으로 도전해보세요!";
+            }
+
+            // Screen transition
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+        }
+
+        // Custom non-blocking Toast notification
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+    </script>
+</body>
+</html>
